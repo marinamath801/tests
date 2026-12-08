@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Конструктор кутів</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f3;color:#172e36;font:16px system-ui,sans-serif}main{max-width:1270px;margin:auto;padding:clamp(12px,3vw,34px)}h1{font-size:clamp(2rem,5vw,3.25rem);margin:0}h2{font-size:1.1rem;margin:0 0 9px}p{margin:8px 0}.card{padding:15px;border:1px solid #cddddd;border-radius:15px;background:white}.library{margin:18px 0 12px;background:#dcece9}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,345px);gap:12px;align-items:start}aside,.fields{display:grid;gap:10px}.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.fields,.library .row+.row{margin-top:10px}button,input,select{font:inherit;color:inherit}button,input:not([type=range]),select{border:1px solid #cddddd;border-radius:8px;background:white;padding:7px 9px}button{font-size:.88rem;font-weight:650;cursor:pointer}button:hover{border-color:#08776b}button:disabled{opacity:.5;cursor:default}.primary,button[aria-pressed=true]{background:#08776b;color:white}button.danger{color:#9c2939}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #cf810f;outline-offset:2px}.library label,.field{display:grid;gap:4px;font-size:.88rem}.library label{flex:1;min-width:min(100%,210px)}.drawing{position:relative;margin:12px 0;border:1px solid #cfddde;border-radius:12px;background:#fbfdfd}.drawing svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}.point-fields{position:absolute;inset:0;pointer-events:none}.point-fields input{position:absolute;left:clamp(19px,calc(var(--x) + var(--dx)),calc(100% - 19px));top:clamp(16px,calc(var(--y) + var(--dy)),calc(100% - 16px));transform:translate(-50%,-50%);width:36px;height:30px;padding:2px;border:1px dashed var(--point-color);color:var(--point-color);text-align:center;font-weight:650;pointer-events:auto}.hint,#status{font-size:.875rem;color:#4d666d}.measure{display:grid;grid-template-columns:70px minmax(0,1fr) 68px;gap:6px;align-items:center;font-size:.875rem}.measure input,.letters input{width:100%}input[type=range]{accent-color:#08776b}.letters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.swatch{width:27px;height:27px;border:3px solid white;border-radius:50%;box-shadow:0 0 0 1px #98adae}.swatch[aria-pressed=true]{box-shadow:0 0 0 2px #172e36}.chip{border-left:5px solid var(--chip)}svg text{font:650 19px system-ui;paint-order:stroke;stroke:#fbfdfd;stroke-width:4px;stroke-linejoin:round;pointer-events:none}[hidden]{display:none!important}@media(max-width:780px){.layout{grid-template-columns:1fr}}
+.task-shot{margin:12px 0;padding:10px 12px;border:1px solid #cfddde;border-radius:12px;background:#f5faf9}.task-shot summary{cursor:pointer;font-weight:650}.task-shot .row{margin-top:9px}.paste-zone{margin-top:9px;padding:10px;border:1px dashed #799e98;border-radius:8px;background:white;cursor:text}.paste-zone:focus-visible{outline:3px solid #cf810f;outline-offset:2px}.paste-zone p{margin:0}.paste-zone img{display:block;max-width:100%;height:auto;margin:auto}.task-feedback:empty{display:none}
+.screenshot-size{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.875rem}.screenshot-size input{width:clamp(95px,22vw,190px)}.screenshot-size output{min-width:4ch;font-variant-numeric:tabular-nums}
+.paste-zone:has(img:not([hidden])){
+  max-height:clamp(130px,24vw,240px);
+  overflow:auto;
+  overflow-anchor:none;
+  scrollbar-gutter:stable both-edges;
+}
+#cropDialog{max-width:calc(100% - 24px);padding:16px;border:1px solid #cfddde;border-radius:12px;color:inherit}#cropDialog::backdrop{background:#172e3688}.crop-stage{position:relative;width:fit-content;margin:10px auto;cursor:crosshair;touch-action:none;user-select:none}.crop-stage img{display:block;max-width:min(850px,calc(100vw - 64px));max-height:60vh;height:auto;pointer-events:none}.crop-selection{position:absolute;border:2px solid #08776b;background:#08776b22;pointer-events:none}
+</style>
+<main>
+<h1>Конструктор кутів</h1><p>Будуйте, накладайте та зберігайте кути для уроків.</p>
+<section class="card library" aria-label="Бібліотека проєктів">
+<div class="row"><label>Назва проєкту<input id="title" maxlength="100"></label><label>Клас цього проєкту<select id="projectGrade"></select></label></div>
+<div class="row"><label>Фільтр за класом<select id="gradeFilter"></select></label><label>Збережені проєкти<select id="projects"></select></label></div>
+<div class="row"><button id="save" class="primary">Зберегти</button><button id="copy">Зберегти як копію</button><button id="open">Відкрити</button><button id="fresh">Новий проєкт</button><button id="export">Експорт JSON</button><button id="import">Імпорт JSON</button><button id="deleteProject" class="danger">Видалити проєкт</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+<p id="status" role="status">Проєкти зберігаються в цьому браузері.</p>
+</section>
+<div class="layout">
+<section class="card">
+<div class="row"><button id="axes">Осі</button><button id="square">Позначка 90°</button><button id="snap">Прилипання</button><button id="axisLabels">Підписи осей</button><button id="hideMeasures">Приховати всі градуси</button></div>
+<details id="taskWindow" class="task-shot" open>
+<summary>Умова задачі</summary>
+<div id="pasteZone" class="paste-zone" tabindex="0" role="group" aria-label="Віконце для вставлення скриншота умови">
+<p id="pasteHint" class="hint">Клацніть тут і натисніть Ctrl+V, щоб вставити скриншот.</p>
+<img id="taskImage" alt="Скриншот умови задачі" hidden>
+</div>
+<div class="row"><button id="chooseScreenshot" type="button">Вибрати зображення</button><button id="cropScreenshot" type="button" hidden>Обрізати до тексту</button><button id="removeScreenshot" type="button" class="danger" hidden>Прибрати скриншот</button><input id="screenshotFile" type="file" accept="image/*" hidden></div>
+<div id="screenshotSizeControls" class="row" hidden><label class="screenshot-size" for="screenshotSize">Розмір умови <input id="screenshotSize" type="range" min="25" max="100" value="100"></label><output id="screenshotSizeValue" for="screenshotSize">100%</output></div>
+<p id="taskFeedback" class="hint task-feedback" role="status"></p>
+</details>
+<dialog id="cropDialog" aria-labelledby="cropTitle">
+<h2 id="cropTitle">Обрізати до тексту</h2>
+<p class="hint">Обведіть прямокутником лише текст задачі.</p>
+<div id="cropStage" class="crop-stage"><img id="cropImage" alt="Скриншот для обрізання" draggable="false"><div id="cropSelection" class="crop-selection" hidden></div></div>
+<form method="dialog" class="row"><button id="applyCrop" type="button" class="primary" disabled>Залишити виділене</button><button>Скасувати</button></form>
+</dialog>
+<div class="row"><button id="rayTool" aria-pressed="false">Промінь</button><span id="rayHint" class="hint" role="status"></span></div>
+<div class="drawing"><svg id="canvas" viewBox="0 0 760 540" aria-label="Полотно для побудови кутів"></svg>
+<div id="pointFields" class="point-fields" role="group" aria-label="Назва вибраного кута"><input id="pointFirst" maxlength="4" aria-label="Позначення кінця першого променя"><input id="pointVertex" maxlength="4" aria-label="Позначення вершини"><input id="pointSecond" maxlength="4" aria-label="Позначення кінця другого променя"></div>
+<div id="rayField" class="point-fields" hidden><input id="rayName" maxlength="4" aria-label="Літера для назви променя" autocomplete="off" spellcheck="false"></div></div>
+<p class="hint">Натисніть на кут, щоб його вибрати. Впишіть літери в клітинки. Круглий маркер повертає кут, ромб змінює його величину.</p>
+</section>
+<aside>
+<section class="card"><h2>Новий кут</h2><form class="row" id="create"><input id="newMag" type="number" min="1" max="360" value="56" required aria-label="Величина нового кута"><button class="primary">Створити кут</button></form><div id="presets" class="row fields"></div></section>
+<section class="card"><h2>Кути на полотні</h2><div id="angles" class="row"></div><p id="empty">Створіть кут або відкрийте приклад.</p>
+<div id="editor" class="fields">
+<div class="row" aria-label="Видимість вибраного кута"><button id="nameVisibility"></button><button id="magnitudeVisibility"></button></div>
+<div class="measure"><span>Величина</span><input id="magRange" type="range" min="1" max="360" aria-label="Величина"><input id="mag" type="number" min="1" max="360" aria-label="Точна величина"></div>
+<div class="measure"><span>Поворот</span><input id="rotRange" type="range" min="0" max="359" aria-label="Поворот"><input id="rot" type="number" min="0" max="359" aria-label="Точний поворот"></div>
+<div class="row"><button id="ccw">Проти годинникової</button><button id="cw">За годинниковою</button></div>
+<label class="field">Радіус сектора<input id="radius" type="range" min="20" max="150"></label>
+<label class="field">Довжина променів<input id="length" type="range" min="50" max="290"></label>
+<div id="colors" class="row"></div>
+<div class="letters"><label class="field">Промінь 1<input id="first" maxlength="4"></label><label class="field">Вершина<input id="vertex" maxlength="4"></label><label class="field">Промінь 2<input id="second" maxlength="4"></label></div>
+<label class="field">Напис у секторі<input id="caption" maxlength="24" placeholder="?"></label>
+<div class="row"><button id="center">Вершина в центр</button><button id="raise">На передній план</button><button id="duplicate">Копіювати кут</button><button id="removeAngle" class="danger">Видалити кут</button></div>
+</div></section>
+<section class="card"><div class="row"><button id="example">Приклад із 90° і 56°</button><button id="clear" class="danger">Очистити кути</button></div></section>
+<section id="rayPanel" class="card" hidden><h2>Промені на полотні</h2><div id="rays" class="row"></div><label id="rayLengthControl" class="field fields" hidden>Довжина променя на полотні<input id="rayLength" type="range" min="12" max="760"></label><div class="row fields"><button id="removeRay" class="danger">Видалити вибраний промінь</button></div></section>
+</aside></div></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const origin={x:380,y:270};
+const palette=['#08776b','#bb5225','#236c98','#936700','#7549a3','#ad3969'];
+const colorNames=['Зелений','Помаранчевий','Синій','Охристий','Фіолетовий','Малиновий'];
+const settings=['axes','square','snap','axisLabels','hideMeasures'];
+const letters=['first','vertex','second'];
+const pointFields=[$('pointFirst'),$('pointVertex'),$('pointSecond')];
+const storageKey='angle-workshop.projects.v1';
+const grades=['7','8','9','10','11',''];
+const gradeLabel=grade=>grade?`${grade} клас`:'Без категорії';
+const projectGrade=record=>grades.includes(record.grade)?record.grade:'';
+const clone=value=>JSON.parse(JSON.stringify(value));
+const uid=()=>globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
+const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+const normalize=n=>((n%360)+360)%360;
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const gap=(a,b)=>Math.abs(normalize(a-b+180)-180);
+const angle=(mag,overrides={})=>({id:uid(),x:210,y:360,mag,rot:0,dir:1,radius:60,length:120,color:palette[0],first:'',vertex:'',second:'',caption:'',hideName:false,hideMagnitude:false,...overrides});
+const board=()=>({axes:true,square:true,snap:true,axisLabels:true,hideMeasures:false,screenshot:'',screenshotSize:100,angles:[],rays:[]});
+const screenshotLimit=700000;
+const example=()=>({...board(),angles:[
+  angle(90,{...origin,radius:105,length:190,color:palette[1],first:'D',vertex:'O',second:'A'}),
+  angle(56,{...origin,radius:69,length:175,first:'D',vertex:'O',second:'E'}),
+  angle(34,{x:185,y:438,color:palette[2],caption:'?'})
+]});
+let scene=example(), active=scene.angles.at(-1).id, projectId='', dirty=false, drag, projects=[];
+let rayMode=false, rayStart, rayPreview, activeRay;
+const selected=()=>scene.angles.find(a=>a.id===active);
+const svg=$('canvas');
+function point(a,bearing,length){
+  const r=bearing*Math.PI/180;
+  return {x:a.x+length*Math.cos(r),y:a.y-length*Math.sin(r)};
+}
+function shape(tag,attrs,value){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,val] of Object.entries(attrs)) node.setAttribute(key,val);
+  if(value!==undefined) node.textContent=value;
+  svg.append(node);
+}
+function line(a,b,attrs){shape('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,...attrs});}
+function label(p,value,fill){if(value) shape('text',{...p,fill,'text-anchor':'middle','dominant-baseline':'central'},value);}
+function visibleMagnitude(a){return !a.hideMagnitude;}
+function drawAngle(a){
+  const end=a.rot+a.mag*a.dir;
+  const start=point(a,a.rot,a.length),finish=point(a,end,a.length);
+  const radius=Math.min(a.radius,a.length);
+  const p=point(a,a.rot,radius),q=point(a,end,radius),opposite=point(a,a.rot+180,radius);
+  const sweep=a.dir===1?0:1;
+  const d=a.mag===360
+    ? `M ${p.x} ${p.y} A ${radius} ${radius} 0 0 ${sweep} ${opposite.x} ${opposite.y} A ${radius} ${radius} 0 0 ${sweep} ${p.x} ${p.y} Z`
+    : `M ${a.x} ${a.y} L ${p.x} ${p.y} A ${radius} ${radius} 0 ${a.mag>180?1:0} ${sweep} ${q.x} ${q.y} Z`;
+  const target={'data-angle':a.id,'data-action':'move',cursor:'grab'};
+  shape('path',{d,fill:a.color,'fill-opacity':a.id===active?.25:.17,stroke:a.color,...target});
+  for(const endpoint of [start,finish]){
+    line(a,endpoint,{stroke:a.color,'stroke-width':12,'stroke-opacity':0,...target});
+    line(a,endpoint,{stroke:a.color,'stroke-width':a.id===active?3:2,...target});
+  }
+  shape('circle',{cx:a.x,cy:a.y,r:5,fill:a.color,...target});
+  if(scene.square && a.mag===90){
+    const u=point(a,a.rot,19),v=point(a,end,19);
+    shape('polyline',{points:`${u.x},${u.y} ${u.x+v.x-a.x},${u.y+v.y-a.y} ${v.x},${v.y}`,fill:'none',stroke:a.color,'stroke-width':2,'pointer-events':'none'});
+  }
+  const caption=visibleMagnitude(a)?a.caption||`${a.mag}°`:'';
+  label(point(a,a.rot+a.dir*a.mag/2,Math.max(28,radius*.72)),caption,a.color);
+  if(!a.hideName && a.id!==active){
+    const axisLabel=(value,p)=>{
+      const dx=p.x-origin.x,dy=p.y-origin.y;
+      const vertical=Math.abs(dx)<.001,horizontal=Math.abs(dy)<.001;
+      return scene.axes && scene.axisLabels && ({A:vertical&&dy<0,B:vertical&&dy>0,C:horizontal&&dx<0,D:horizontal&&dx>0,O:vertical&&horizontal})[value];
+    };
+    if(!axisLabel(a.first,start)) label(point(a,a.rot,a.length+17),a.first,a.color);
+    if(!axisLabel(a.second,finish)) label(point(a,end,a.length+17),a.second,a.color);
+    if(!axisLabel(a.vertex,a)) label(point(a,a.rot+a.dir*a.mag/2+180,17),a.vertex,a.color);
+  }
+  if(a.id===active){
+    const handle=a.mag===360?point(a,end,a.length-21):finish;
+    shape('circle',{cx:start.x,cy:start.y,r:8,fill:'white',stroke:a.color,'stroke-width':3,...target,'data-action':'rotate',cursor:'crosshair'});
+    shape('rect',{x:handle.x-6,y:handle.y-6,width:12,height:12,transform:`rotate(45 ${handle.x} ${handle.y})`,fill:a.color,stroke:'white','stroke-width':2,...target,'data-action':'resize',cursor:'crosshair'});
+  }
+}
+function draw(){
+  svg.replaceChildren();
+  for(let x=20;x<760;x+=30) line({x,y:0},{x,y:540},{stroke:'#e8f0f1'});
+  for(let y=0;y<540;y+=30) line({x:0,y},{x:760,y},{stroke:'#e8f0f1'});
+  if(scene.axes){
+    line({x:28,y:270},{x:732,y:270},{stroke:'#526a73','stroke-width':2});
+    line({x:380,y:28},{x:380,y:512},{stroke:'#526a73','stroke-width':2});
+    if(scene.axisLabels) for(const [text,x,y] of [['A',364,34],['B',364,506],['C',39,288],['D',722,288],['O',365,287]]) label({x,y},text,'#172e36');
+  }
+  scene.angles.forEach(drawAngle);
+  scene.rays.forEach(ray=>drawRay(ray,ray.id===activeRay?'#7549a3':'#236c98'));
+  if(rayStart){
+    if(rayPreview!==undefined) drawRay({...rayStart,rot:rayPreview},'#08776b');
+    else shape('circle',{cx:rayStart.x,cy:rayStart.y,r:5,fill:'#08776b'});
+  }
+}
+function rayEdgeLength(ray){
+  const unit=point({x:0,y:0},ray.rot,1);
+  const edge=(p,d,max)=>d>.0001?(max-p)/d:d<-.0001?-p/d:Infinity;
+  const length=Math.min(edge(ray.x,unit.x,760),edge(ray.y,unit.y,540));
+  return Math.max(4,Math.floor(length-5));
+}
+function rayTip(ray){
+  const limit=rayEdgeLength(ray);
+  return point(ray,ray.rot,Math.min(ray.length??limit,limit));
+}
+function rayNamePosition(ray){
+  const p=point(rayTip(ray),ray.rot+180,24);
+  const side=point(p,ray.rot+90,21);
+  return side.x>=20&&side.x<=740&&side.y>=17&&side.y<=523?side:point(p,ray.rot-90,21);
+}
+function drawRay(ray,color){
+  const tip=rayTip(ray);
+  const target=ray.id?{'data-ray':ray.id,cursor:'pointer'}:{'pointer-events':'none'};
+  line(ray,tip,{stroke:color,'stroke-width':13,'stroke-opacity':0,...target});
+  line(ray,tip,{stroke:color,'stroke-width':2.5,...target});
+  const arrowSize=Math.min(12,distance(ray,tip));
+  const left=point(tip,ray.rot+150,arrowSize),right=point(tip,ray.rot-150,arrowSize);
+  shape('circle',{cx:ray.x,cy:ray.y,r:4,fill:color,...target});
+  const handle=ray.id?{...target,'data-ray-action':'rotate',cursor:'grab'}:target;
+  shape('circle',{cx:tip.x,cy:tip.y,r:12,fill:'transparent',...handle});
+  shape('polygon',{points:`${tip.x},${tip.y} ${left.x},${left.y} ${right.x},${right.y}`,fill:color,...handle});
+  if(ray.id!==activeRay&&ray.name){
+    const p=rayNamePosition(ray);
+    label({x:clamp(p.x,20,740),y:clamp(p.y,17,523)},ray.name,color);
+  }
+}
+function renderRays(){
+  pressed('rayTool',rayMode);
+  svg.style.cursor=rayMode?'crosshair':'';
+  $('rayHint').textContent=rayMode?(rayStart?'Вкажіть напрям променя.':'Вкажіть початок променя.'):activeRay?'Потягніть за стрілку, щоб повернути промінь.':'';
+  $('rayPanel').hidden=!scene.rays.length;
+  $('removeRay').disabled=!activeRay;
+  const ray=scene.rays.find(item=>item.id===activeRay);
+  const input=$('rayName');
+  $('rayField').hidden=!ray;
+  $('rayLengthControl').hidden=!ray;
+  if(ray){
+    const limit=rayEdgeLength(ray);
+    const lengthInput=$('rayLength');
+    lengthInput.min=Math.min(12,limit);
+    lengthInput.max=limit;
+    lengthInput.value=Math.min(ray.length??limit,limit);
+    const p=rayNamePosition(ray);
+    for(const [key,value] of Object.entries({x:`${p.x/7.6}%`,y:`${p.y/5.4}%`,dx:'0px',dy:'0px','point-color':'#7549a3'})) input.style.setProperty('--'+key,value);
+    if(document.activeElement!==input) input.value=ray.name;
+  }
+  const list=$('rays');
+  list.replaceChildren(...scene.rays.map((ray,i)=>{
+    const item=button(`Промінь ${ray.name||i+1}`,()=>selectRay(ray.id));
+    item.setAttribute('aria-pressed',ray.id===activeRay);
+    return item;
+  }));
+}
+$('rayLength').oninput=()=>{
+  const ray=scene.rays.find(item=>item.id===activeRay);
+  if(!ray) return;
+  ray.length=$('rayLength').valueAsNumber;
+  changed();render();
+};
+$('rayName').oninput=()=>{
+  const ray=scene.rays.find(item=>item.id===activeRay);
+  if(!ray) return;
+  ray.name=$('rayName').value.trim().slice(0,4);
+  changed();renderRays();
+};
+function selectRay(id){resetRayTool();activeRay=id;active=undefined;render();}
+function resetRayTool(){rayMode=false;rayStart=rayPreview=undefined;}
+$('rayTool').onclick=()=>{
+  if(rayMode) resetRayTool();
+  else {rayMode=true;active=activeRay=undefined;}
+  render();
+};
+$('removeRay').onclick=()=>{
+  scene.rays=scene.rays.filter(ray=>ray.id!==activeRay);activeRay=undefined;changed();render();
+};
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&rayMode){resetRayTool();render();}
+});
+function placeFields(a){
+  $('pointFields').hidden=!a||a.hideName;
+  if(!a||a.hideName) return;
+  const end=a.rot+a.dir*a.mag;
+  const positions=[
+    [point(a,a.rot,a.length),a.rot-a.dir*45],
+    [a,a.rot+a.dir*a.mag/2+180],
+    [point(a,end,a.mag===360?a.length-21:a.length),end+a.dir*45]
+  ];
+  pointFields.forEach((input,i)=>{
+    const [p,bearing]=positions[i],offset=point({x:0,y:0},bearing,31);
+    for(const [key,value] of Object.entries({x:`${p.x/7.6}%`,y:`${p.y/5.4}%`,dx:`${offset.x}px`,dy:`${offset.y}px`,'point-color':a.color})) input.style.setProperty('--'+key,value);
+    if(document.activeElement!==input) input.value=a[letters[i]];
+  });
+}
+function pressed(id,value){$(id).setAttribute('aria-pressed',value);}
+function button(text,action){const node=document.createElement('button');node.textContent=text;node.onclick=action;return node;}
+function render(){
+  const a=selected();
+  settings.forEach(key=>pressed(key,scene[key]));
+  const allHidden=scene.angles.length>0&&scene.angles.every(a=>a.hideMagnitude);
+  $('hideMeasures').textContent=allHidden?'Показати всі градуси':'Приховати всі градуси';
+  $('hideMeasures').disabled=!scene.angles.length;
+  pressed('hideMeasures',allHidden);
+  $('editor').hidden=!a;
+  $('empty').hidden=scene.angles.length>0;
+  const chips=$('angles');
+  const existing=new Map([...chips.children].map(chip=>[chip.dataset.id,chip]));
+  scene.angles.forEach((item,i)=>{
+    const name=!item.hideName&&letters.every(key=>item[key])?`∠${item.first}${item.vertex}${item.second}`:`Кут ${i+1}`;
+    const chip=existing.get(item.id)||button('',()=>{resetRayTool();activeRay=undefined;active=item.id;render();});
+    existing.delete(item.id);
+    chip.dataset.id=item.id;
+    chip.textContent=name+(visibleMagnitude(item)?` · ${item.mag}°`:'');
+    chip.className='chip';
+    chip.style.setProperty('--chip',item.color);
+    chip.setAttribute('aria-pressed',item.id===active);
+    if(chips.children[i]!==chip) chips.insertBefore(chip,chips.children[i]||null);
+  });
+  existing.forEach(chip=>chip.remove());
+  if(a){
+    $('nameVisibility').textContent=a.hideName?'Показати назву кута':'Приховати назву кута';
+    $('magnitudeVisibility').textContent=a.hideMagnitude?'Показати величину кута':'Приховати величину кута';
+    for(const key of ['mag','magRange','rot','rotRange','radius','length',...letters,'caption']){
+      if(document.activeElement!==$(key)||$(key).type==='range') $(key).value=a[key.replace('Range','')];
+    }
+    pressed('ccw',a.dir===1);
+    pressed('cw',a.dir===-1);
+    for(const swatch of $('colors').children) swatch.setAttribute('aria-pressed',swatch.dataset.color===a.color);
+  }
+  draw();
+  renderRays();
+  placeFields(a);
+  renderScreenshot();
+}
+function renderScreenshot(){
+  const image=$('taskImage');
+  image.hidden=!scene.screenshot;
+  $('screenshotSizeControls').hidden=image.hidden;
+  $('screenshotSize').value=scene.screenshotSize;
+  const sizeText=`${scene.screenshotSize}%`;
+  $('screenshotSizeValue').textContent=sizeText;
+  $('screenshotSize').setAttribute('aria-valuetext',sizeText);
+  image.style.width=sizeText;
+  $('removeScreenshot').hidden=image.hidden;
+  $('cropScreenshot').hidden=image.hidden;
+  $('pasteHint').hidden=!image.hidden;
+  if(image.hidden) image.removeAttribute('src');
+  else if(image.getAttribute('src')!==scene.screenshot) image.src=scene.screenshot;
+}
+$('screenshotSize').oninput=()=>{
+  scene.screenshotSize=$('screenshotSize').valueAsNumber;
+  changed();
+  renderScreenshot();
+};
+const cropDialog=$('cropDialog'), cropStage=$('cropStage'), cropImage=$('cropImage');
+let cropStart, cropRect, cropPointer;
+$('cropScreenshot').onclick=()=>{
+  cropStart=cropRect=cropPointer=undefined;
+  $('cropSelection').hidden=true;
+  $('applyCrop').disabled=true;
+  cropImage.src=scene.screenshot;
+  cropDialog.showModal();
+};
+function cropPoint(event){
+  const rect=cropImage.getBoundingClientRect();
+  return {x:clamp((event.clientX-rect.left)/rect.width,0,1),y:clamp((event.clientY-rect.top)/rect.height,0,1)};
+}
+function updateCrop(event){
+  const end=cropPoint(event);
+  cropRect={left:Math.min(cropStart.x,end.x),top:Math.min(cropStart.y,end.y),width:Math.abs(end.x-cropStart.x),height:Math.abs(end.y-cropStart.y)};
+  const box=$('cropSelection');
+  for(const [key,value] of Object.entries(cropRect)) box.style[key]=`${value*100}%`;
+  box.hidden=false;
+  $('applyCrop').disabled=cropRect.width*cropImage.naturalWidth<2||cropRect.height*cropImage.naturalHeight<2;
+}
+cropStage.onpointerdown=event=>{
+  if(event.button!==0||cropPointer!==undefined||!cropImage.naturalWidth) return;
+  cropStart=cropPoint(event);
+  cropPointer=event.pointerId;
+  cropStage.setPointerCapture(cropPointer);
+  updateCrop(event);
+};
+cropStage.onpointermove=event=>{if(event.pointerId===cropPointer) updateCrop(event);};
+cropStage.onpointerup=event=>{if(event.pointerId===cropPointer){updateCrop(event);cropPointer=undefined;}};
+cropStage.onlostpointercapture=event=>{if(event.pointerId===cropPointer) cropPointer=undefined;};
+$('applyCrop').onclick=()=>{
+  if(!cropRect||$('applyCrop').disabled) return;
+  const {naturalWidth:w,naturalHeight:h}=cropImage;
+  const x=Math.floor(cropRect.left*w),y=Math.floor(cropRect.top*h);
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.min(w-x,Math.ceil((cropRect.left+cropRect.width)*w)-x);
+  canvas.height=Math.min(h-y,Math.ceil((cropRect.top+cropRect.height)*h)-y);
+  canvas.getContext('2d').drawImage(cropImage,x,y,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
+  const png=canvas.toDataURL('image/png');
+  const data=png.length<=screenshotLimit?png:canvas.toDataURL('image/jpeg',.85);
+  cropDialog.close();
+  if(data.length>screenshotLimit){$('taskFeedback').textContent='Виділіть меншу ділянку зображення.';return;}
+  screenshotRequest++;
+  scene.screenshot=data;
+  $('pasteZone').scrollTop=0;
+  $('taskFeedback').textContent='';
+  changed();renderScreenshot();
+};
+let screenshotRequest=0;
+async function setScreenshot(file){
+  const target=scene, request=++screenshotRequest;
+  const feedback=$('taskFeedback');
+  feedback.textContent='Завантаження зображення…';
+  const url=URL.createObjectURL(file);
+  try{
+    const image=new Image();
+    image.src=url;
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    const context=canvas.getContext('2d');
+    const scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight));
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    let data='';
+    for(let i=0;i<8;i++){
+      context.fillStyle='#fff';
+      context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(image,0,0,canvas.width,canvas.height);
+      data=canvas.toDataURL('image/png');
+      if(data.length<=screenshotLimit) break;
+      data=canvas.toDataURL('image/jpeg',.88);
+      if(data.length<=screenshotLimit) break;
+      canvas.width=Math.max(1,Math.round(canvas.width*.8));
+      canvas.height=Math.max(1,Math.round(canvas.height*.8));
+    }
+    if(scene!==target||request!==screenshotRequest) return;
+    if(!data.startsWith('data:image/')||data.length>screenshotLimit) throw Error('Image too large');
+    scene.screenshot=data;
+    $('taskWindow').open=true;
+    feedback.textContent='';
+    changed();
+    renderScreenshot();
+  }catch{
+    if(scene===target&&request===screenshotRequest) feedback.textContent='Не вдалося додати зображення. Спробуйте файл PNG або JPEG.';
+  }finally{URL.revokeObjectURL(url);}
+}
+$('pasteZone').onpaste=event=>{
+  const item=[...event.clipboardData.items].find(item=>item.kind==='file'&&item.type.startsWith('image/'));
+  const file=item?.getAsFile();
+  if(file){event.preventDefault();void setScreenshot(file);}
+  else $('taskFeedback').textContent='У буфері обміну немає зображення.';
+};
+$('chooseScreenshot').onclick=()=>$('screenshotFile').click();
+$('screenshotFile').onchange=()=>{
+  const input=$('screenshotFile'),file=input.files[0];
+  input.value='';
+  if(file) void setScreenshot(file);
+};
+$('removeScreenshot').onclick=()=>{
+  screenshotRequest++;
+  scene.screenshot='';
+  scene.screenshotSize=100;
+  $('taskFeedback').textContent='';
+  changed();renderScreenshot();$('pasteZone').focus();
+};
+function tell(text){$('status').textContent=text;}
+function changed(){if(!dirty) tell('Є незбережені зміни.');dirty=true;}
+function edit(patch){const a=selected();if(a){Object.assign(a,patch);changed();render();}}
+function add(mag){
+  resetRayTool();activeRay=undefined;
+  const offset=scene.angles.length%6*19;
+  const a=angle(mag,{x:215+offset,y:365-offset,color:palette[scene.angles.length%palette.length]});
+  scene.angles.push(a);active=a.id;changed();render();
+}
+$('nameVisibility').onclick=()=>edit({hideName:!selected().hideName});
+$('magnitudeVisibility').onclick=()=>edit({hideMagnitude:!selected().hideMagnitude});
+for(const key of settings.filter(key=>key!=='hideMeasures')) $(key).onclick=()=>{scene[key]=!scene[key];changed();render();};
+$('hideMeasures').onclick=()=>{
+  const hide=scene.angles.some(a=>!a.hideMagnitude);
+  scene.angles.forEach(a=>{a.hideMagnitude=hide;});
+  changed();render();
+};
+$('create').onsubmit=e=>{e.preventDefault();add($('newMag').valueAsNumber);};
+for(const mag of [30,45,56,60,90,120,135,180]) $('presets').append(button(`${mag}°`,()=>{$('newMag').value=mag;add(mag);}));
+palette.forEach((color,i)=>{
+  const swatch=button('',()=>edit({color}));
+  swatch.className='swatch';swatch.style.background=color;swatch.dataset.color=color;swatch.setAttribute('aria-label',colorNames[i]);$('colors').append(swatch);
+});
+for(const [key,min,max] of [['mag',1,360],['rot',0,359],['radius',20,150],['length',50,290]]){
+  const input=$(key),range=$(key+'Range');
+  input.oninput=()=>{const n=input.valueAsNumber;if(Number.isInteger(n)&&n>=min&&n<=max) edit({[key]:n});};
+  input.onchange=()=>{const n=input.valueAsNumber;if(Number.isFinite(n)) edit({[key]:clamp(Math.round(n),min,max)});const a=selected();if(a) input.value=a[key];};
+  if(range) range.oninput=()=>edit({[key]:range.valueAsNumber});
+}
+for(const key of [...letters,'caption']) $(key).oninput=()=>edit({[key]:$(key).value});
+pointFields.forEach((input,i)=>{input.oninput=()=>edit({[letters[i]]:input.value});});
+$('ccw').onclick=()=>edit({dir:1});
+$('cw').onclick=()=>edit({dir:-1});
+$('center').onclick=()=>edit(origin);
+$('raise').onclick=()=>{const a=selected();scene.angles=scene.angles.filter(item=>item!==a).concat(a);changed();render();};
+$('duplicate').onclick=()=>{const a=selected();const copy={...a,id:uid(),x:clamp(a.x+22,12,748),y:clamp(a.y+22,12,528)};scene.angles.push(copy);active=copy.id;changed();render();};
+$('removeAngle').onclick=()=>{scene.angles=scene.angles.filter(item=>item.id!==active);active=scene.angles.at(-1)?.id;changed();render();};
+$('clear').onclick=()=>{if(scene.angles.length&&confirm('Прибрати всі кути з полотна?')){scene.angles=[];active=undefined;changed();render();}};
+$('example').onclick=()=>{
+  if(!scene.angles.length||confirm('Замінити кути на полотні прикладом?')){
+    const {screenshot,screenshotSize,rays}=scene;
+    scene={...example(),screenshot,screenshotSize,rays};active=scene.angles.at(-1).id;
+    resetRayTool();activeRay=undefined;
+    $('taskFeedback').textContent='';
+    changed();render();
+  }
+};
+function pointer(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());}
+function rayBearing(start,p){
+  const rot=normalize(Math.round(Math.atan2(start.y-p.y,p.x-start.x)*180/Math.PI));
+  if(!scene.snap) return rot;
+  const bearings=scene.axes?[0,90,180,270]:[];
+  for(const a of scene.angles) if(distance(a,start)<15) bearings.push(a.rot,normalize(a.rot+a.dir*a.mag));
+  for(const ray of scene.rays) if(ray!==start&&distance(ray,start)<15) bearings.push(ray.rot);
+  const near=bearings.reduce((best,d)=>gap(rot,d)<gap(rot,best)?d:best,rot+180);
+  return gap(rot,near)<=5?near:rot;
+}
+function buildRay(p){
+  if(!rayStart){
+    const targets=[...scene.angles,...scene.rays];
+    if(scene.axes) targets.push(origin);
+    const near=targets.reduce((best,a)=>distance(p,a)<distance(p,best)?a:best,{x:Infinity,y:Infinity});
+    const start=scene.snap&&distance(p,near)<15?near:p;
+    rayStart={x:clamp(start.x,12,748),y:clamp(start.y,12,528)};
+    render();return;
+  }
+  if(distance(rayStart,p)<5) return;
+  const ray={...rayStart,id:uid(),rot:rayBearing(rayStart,p),name:''};
+  scene.rays.push(ray);
+  resetRayTool();changed();selectRay(ray.id);
+}
+svg.onpointerdown=e=>{
+  if(e.button!==0||drag) return;
+  if(rayMode){buildRay(pointer(e));return;}
+  const {ray:rayId,rayAction}=e.target.dataset;
+  if(rayId){
+    if(rayAction==='rotate'){
+      const ray=scene.rays.find(item=>item.id===rayId);
+      const p=pointer(e),tip=rayTip(ray);
+      drag={id:e.pointerId,action:'rotateRay',ray,dx:tip.x-p.x,dy:tip.y-p.y};
+      svg.setPointerCapture(e.pointerId);
+    }
+    document.activeElement?.blur();
+    selectRay(rayId);return;
+  }
+  const id=e.target.dataset.angle;
+  if(!id) return;
+  activeRay=undefined;
+  document.activeElement?.blur();
+  active=id;
+  const a=selected();
+  drag={id:e.pointerId,action:e.target.dataset.action,p:pointer(e),x:a.x,y:a.y};
+  svg.setPointerCapture(e.pointerId);render();
+};
+svg.onpointermove=e=>{
+  if(rayMode&&rayStart){
+    const p=pointer(e);
+    rayPreview=distance(rayStart,p)>=5?rayBearing(rayStart,p):undefined;
+    draw();return;
+  }
+  if(drag?.id!==e.pointerId) return;
+  const p=pointer(e);
+  if(drag.action==='rotateRay'){
+    const ray=drag.ray;
+    const tip={x:p.x+drag.dx,y:p.y+drag.dy};
+    if(distance(ray,tip)<5) return;
+    const rot=rayBearing(ray,tip);
+    if(rot!==ray.rot){ray.rot=rot;changed();render();}
+    return;
+  }
+  const a=selected();
+  if(drag.action==='move'){
+    const pos={x:clamp(drag.x+p.x-drag.p.x,12,748),y:clamp(drag.y+p.y-drag.p.y,12,528)};
+    if(scene.snap){
+      const targets=scene.angles.filter(other=>other!==a);
+      if(scene.axes) targets.push(origin);
+      const nearest=targets.reduce((best,item)=>distance(pos,item)<distance(pos,best)?item:best,{x:Infinity,y:Infinity});
+      if(distance(pos,nearest)<15) Object.assign(pos,{x:nearest.x,y:nearest.y});
+    }
+    edit(pos);return;
+  }
+  if(distance(a,p)<5) return;
+  let direction=normalize(Math.round(Math.atan2(a.y-p.y,p.x-a.x)*180/Math.PI));
+  if(scene.snap){
+    const bearings=scene.axes?[0,90,180,270]:[];
+    for(const other of scene.angles) if(other!==a&&distance(a,other)<15) bearings.push(other.rot,normalize(other.rot+other.mag*other.dir));
+    const nearest=bearings.reduce((best,item)=>gap(direction,item)<gap(direction,best)?item:best,direction+180);
+    if(gap(direction,nearest)<=5&&(drag.action==='rotate'||nearest!==a.rot)) direction=nearest;
+  }
+  if(drag.action==='rotate') edit({rot:direction});
+  else edit({mag:normalize((direction-a.rot)*a.dir)||(a.mag>180?360:1)});
+};
+svg.onlostpointercapture=e=>{if(drag?.id===e.pointerId) drag=undefined;};
+function parseProject(record){
+  if(typeof record?.title!=='string'||!record.title.trim()||!Array.isArray(record.scene?.angles)) throw Error('Invalid project');
+  const safe=board();
+  if(Array.isArray(record.scene.rays)){
+    safe.rays=record.scene.rays.filter(ray=>[ray?.x,ray?.y,ray?.rot].every(Number.isFinite)).map(ray=>({
+      id:uid(),x:clamp(ray.x,12,748),y:clamp(ray.y,12,528),rot:normalize(ray.rot),
+      name:typeof ray.name==='string'?ray.name.trim().slice(0,4):'',
+      length:Number.isFinite(ray.length)?clamp(Math.round(ray.length),4,940):undefined
+    }));
+  }
+  const screenshot=record.scene.screenshot;
+  if(typeof screenshot==='string'&&screenshot.length<=screenshotLimit&&/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(screenshot)) safe.screenshot=screenshot;
+  if(Number.isFinite(record.scene.screenshotSize)) safe.screenshotSize=clamp(Math.round(record.scene.screenshotSize),25,100);
+  for(const key of settings) if(typeof record.scene[key]==='boolean') safe[key]=record.scene[key];
+  safe.angles=record.scene.angles.map(item=>{
+    if(!Number.isFinite(item?.mag)) throw Error('Invalid angle');
+    const a=angle(clamp(Math.round(item.mag),1,360));
+    for(const [key,min,max] of [['x',12,748],['y',12,528],['rot',0,359],['radius',20,150],['length',50,290]]) if(Number.isFinite(item[key])) a[key]=clamp(item[key],min,max);
+    a.dir=item.dir===-1?-1:1;
+    if(palette.includes(item.color)) a.color=item.color;
+    for(const key of [...letters,'caption']) if(typeof item[key]==='string') a[key]=item[key].slice(0,key==='caption'?24:4);
+    a.hideName=item.hideName===true;
+    a.hideMagnitude=item.hideMagnitude===true||(item.hideMagnitude===undefined&&safe.hideMeasures);
+    return a;
+  });
+  safe.hideMeasures=false;
+  return {id:typeof record.id==='string'&&record.id?record.id:uid(),title:record.title.trim().slice(0,100),grade:projectGrade(record),scene:safe};
+}
+for(const grade of grades){
+  $('projectGrade').add(new Option(gradeLabel(grade),grade));
+  $('gradeFilter').add(new Option(gradeLabel(grade),grade));
+}
+$('projectGrade').value='';
+$('gradeFilter').add(new Option('Усі класи','all'),0);
+$('gradeFilter').value='all';
+function library(id=$('projects').value){
+  const picker=$('projects');picker.replaceChildren(new Option('Виберіть проєкт',''));
+  const filter=$('gradeFilter').value;
+  for(const grade of filter==='all'?grades:[filter]){
+    const matching=projects.filter(record=>record.grade===grade);
+    if(!matching.length) continue;
+    const group=document.createElement('optgroup');
+    group.label=gradeLabel(grade);
+    matching.forEach(record=>group.append(new Option(record.title,record.id)));
+    picker.append(group);
+  }
+  picker.value=projects.some(record=>record.id===id&&(filter==='all'||record.grade===filter))?id:'';
+  $('open').disabled=$('deleteProject').disabled=!picker.value;
+}
+function revealProject(record){
+  if($('gradeFilter').value!=='all') $('gradeFilter').value=record.grade;
+  library(record.id);
+}
+function writeProjects(next){
+  try{localStorage.setItem(storageKey,JSON.stringify(next));}
+  catch{tell('Браузер не зберіг бібліотеку. Скористайтеся експортом JSON.');return false;}
+  projects=next;return true;
+}
+function openProject(record){
+  resetRayTool();activeRay=undefined;
+  projectId=record.id;scene=clone(record.scene);active=scene.angles.at(-1)?.id;
+  $('taskWindow').open=true;
+  $('taskFeedback').textContent='';
+  $('title').value=record.title;
+  $('projectGrade').value=record.grade;
+  dirty=false;revealProject(record);render();
+}
+function canReplace(){return !dirty||confirm('Відкрити інше полотно без збереження поточних змін?');}
+function save(copy){
+  const name=$('title').value.trim();
+  if(!name){tell('Введіть назву проєкту.');$('title').focus();return;}
+  let title=name;
+  if(copy&&projects.some(record=>record.title===title)){
+    const base=name.slice(0,85);title=`${base} — копія`;
+    for(let i=2;projects.some(record=>record.title===title);i++) title=`${base} — копія ${i}`;
+  }
+  const id=copy||!projectId?uid():projectId;
+  const record={id,title,grade:$('projectGrade').value,scene:clone(scene)};
+  const next=projects.some(item=>item.id===id)?projects.map(item=>item.id===id?record:item):[...projects,record];
+  if(writeProjects(next)){projectId=id;$('title').value=title;dirty=false;revealProject(record);tell(`Збережено «${title}».`);}
+}
+$('title').oninput=changed;
+$('projectGrade').onchange=changed;
+$('gradeFilter').onchange=()=>library();
+$('projects').onchange=()=>library();
+$('save').onclick=()=>save(false);
+$('copy').onclick=()=>save(true);
+$('open').onclick=()=>{const record=projects.find(item=>item.id===$('projects').value);if(record&&canReplace()){openProject(record);tell(`Відкрито «${record.title}».`);}};
+$('fresh').onclick=()=>{if(canReplace()){openProject({id:'',title:'',grade:projectGrade({grade:$('gradeFilter').value}),scene:board()});tell('Створено порожнє полотно.');}};
+$('deleteProject').onclick=()=>{
+  const record=projects.find(item=>item.id===$('projects').value);
+  if(record&&confirm(`Видалити «${record.title}» з бібліотеки?`)&&writeProjects(projects.filter(item=>item!==record))){
+    if(projectId===record.id){projectId='';changed();}
+    library();tell(`Видалено «${record.title}».`);
+  }
+};
+$('export').onclick=()=>{
+  const title=$('title').value.trim()||'Кути';
+  const blob=new Blob([JSON.stringify({version:1,title,grade:$('projectGrade').value,scene},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=title.replace(/[<>:"/\\|?*]/g,'-')+'.json';
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];$('file').value='';if(!file) return;
+  try{
+    const raw=JSON.parse(await file.text());if(raw?.version!==1) throw Error('Invalid version');
+    const record={...parseProject(raw),id:uid()};
+    if(canReplace()&&writeProjects([...projects,record])){openProject(record);tell(`Імпортовано «${record.title}».`);}
+  }catch{tell('Виберіть JSON, експортований із конструктора.');}
+};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
+try{projects=JSON.parse(localStorage.getItem(storageKey)||'[]').map(parseProject);}
+catch{tell('Не вдалося прочитати бібліотеку в цьому браузері.');}
+library();render();
+</script>
+</html>
